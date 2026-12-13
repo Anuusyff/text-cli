@@ -1,0 +1,14 @@
+# Виртуальное окружение
+.venv/
+venv/
+
+# Кэш Python
+__pycache__/
+*.pyc
+
+# Идея PyCharm
+.idea/
+
+# Результаты работы утилиты
+data/output.txt
+data/app.log
