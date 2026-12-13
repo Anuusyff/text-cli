@@ -1,0 +1,8 @@
+"""textcli — пакет для обработки текстовых данных (замыкания, декораторы, анализатор, конвейер)."""
+
+__version__ = "1.0.0"
+
+from .analyzers import TextAnalyzer
+from .pipeline import TextProcessor
+
+__all__ = ["TextAnalyzer", "TextProcessor", "__version__"]
