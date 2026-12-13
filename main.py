@@ -92,10 +92,25 @@ def setup_logger() -> logging.Logger:
     return logger
 
 
-def load_text(path: Path) -> str:
-    """Читает текст из файла в кодировке utf-8."""
-    with open(path, "r", encoding="utf-8") as file:
-        return file.read()
+def load_text(path: Path) -> str | None:
+    """Читает текст из файла в кодировке utf-8.
+
+    Возвращает None, если файл не читается в UTF-8 (битый формат).
+    Предупреждает, если файл пустой.
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            data = file.read()
+    except UnicodeDecodeError:
+        print(f"Ошибка: файл не читается в UTF-8 (неверный формат): {path}")
+        logging.getLogger("textcli").error("Файл не читается в UTF-8: %s", path)
+        return None
+
+    if not data.strip():
+        print(f"Предупреждение: файл пустой: {path}")
+        logging.getLogger("textcli").warning("Файл пустой: %s", path)
+
+    return data
 
 
 def save_text(path: Path, text: str) -> None:
@@ -151,6 +166,11 @@ def main() -> int:
     output_path = Path(args.output)
     logger.info("Запуск: режим=%s, вход=%s, выход=%s", args.mode, input_path, output_path)
 
+    if input_path.is_dir():
+        print(f"Ошибка: это папка, а не файл: {input_path}")
+        logger.error("Указана папка вместо файла: %s", input_path)
+        return 1
+
     try:
         data = load_text(input_path)
     except FileNotFoundError:
@@ -169,6 +189,9 @@ def main() -> int:
         print(f"Ошибка при чтении файла: {error}")
         logger.error("Ошибка чтения: %s", error)
         return 1
+
+    if data is None:
+        return 3
 
     if args.mode == "process":
         result = mode_process(data, args)
