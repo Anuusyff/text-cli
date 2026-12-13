@@ -7,6 +7,8 @@
 
 import argparse
 import sys
+import logging
+from pathlib import Path
 from collections import Counter
 
 from src.textcli import __version__
@@ -73,14 +75,32 @@ def build_transforms(args: argparse.Namespace) -> list:
     return transforms
 
 
-def load_text(path: str) -> str:
+LOG_PATH = Path("data") / "app.log"
+
+
+def setup_logger() -> logging.Logger:
+    """Настраивает журнал работы в data/app.log."""
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger("textcli")
+    if not logger.handlers:
+        handler = logging.FileHandler(LOG_PATH, encoding="utf-8")
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
+        )
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+    return logger
+
+
+def load_text(path: Path) -> str:
     """Читает текст из файла в кодировке utf-8."""
     with open(path, "r", encoding="utf-8") as file:
         return file.read()
 
 
-def save_text(path: str, text: str) -> None:
-    """Записывает текст в файл в кодировке utf-8."""
+def save_text(path: Path, text: str) -> None:
+    """Записывает текст в файл в кодировке utf-8, создавая папку при необходимости."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as file:
         file.write(text)
 
@@ -126,17 +146,28 @@ def mode_stats(data: str, args: argparse.Namespace) -> str:
 def main() -> int:
     """Связывает разбор аргументов, обработку и запись. Возвращает код выхода."""
     args = parse_args()
+    logger = setup_logger()
+    input_path = Path(args.input)
+    output_path = Path(args.output)
+    logger.info("Запуск: режим=%s, вход=%s, выход=%s", args.mode, input_path, output_path)
 
     try:
-        data = load_text(args.input)
+        data = load_text(input_path)
     except FileNotFoundError:
-        print(f"Ошибка: файл не найден: {args.input}")
+        print(f"Ошибка: файл не найден: {input_path}")
+        logger.error("Файл не найден: %s", input_path)
         return 1
     except IsADirectoryError:
-        print(f"Ошибка: это папка, а не файл: {args.input}")
+        print(f"Ошибка: это папка, а не файл: {input_path}")
+        logger.error("Указана папка вместо файла: %s", input_path)
         return 1
     except PermissionError:
-        print(f"erra: нет прав на чтение файла: {args.input}")
+        print(f"Ошибка: нет прав на чтение файла: {input_path}")
+        logger.error("Нет прав на чтение: %s", input_path)
+        return 1
+    except OSError as error:
+        print(f"Ошибка при чтении файла: {error}")
+        logger.error("Ошибка чтения: %s", error)
         return 1
 
     if args.mode == "process":
@@ -147,11 +178,18 @@ def main() -> int:
         result = mode_stats(data, args)
 
     try:
-        save_text(args.output, result)
+        save_text(output_path, result)
     except PermissionError:
-        print(f"Ошибка: нет прав на запись: {args.output}")
+        print(f"Ошибка: нет прав на запись: {output_path}")
+        logger.error("Нет прав на запись: %s", output_path)
         return 2
-    print(f"Результат записан в {args.output}")
+    except OSError as error:
+        print(f"Ошибка при записи файла: {error}")
+        logger.error("Ошибка записи: %s", error)
+        return 2
+
+    logger.info("Успешно: результат записан в %s", output_path)
+    print(f"Результат записан в {output_path}")
     return 0
 
 
