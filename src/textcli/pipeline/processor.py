@@ -1,6 +1,8 @@
 """Класс-конвейер: применяет список преобразователей к тексту последовательно."""
 
 from typing import Callable, Iterator, Iterable, List
+import logging
+logger = logging.getLogger("textcli")
 
 
 class TextProcessor:
@@ -15,8 +17,8 @@ class TextProcessor:
         for transformer in self._transformers:
             current = transformer(current)
             if verbose:
-                print(f"Преобразователь: {transformer.__name__}")
-                print(f"Промежуточный результат: {current}")
+                logger.debug(f"Преобразователь: {transformer.__name__}")
+                logger.debug(f"Промежуточный результат: {current}")
         return current
 
     def __len__(self) -> int:

@@ -2,16 +2,18 @@
 
 import functools
 from typing import Any, Callable
+import logging
+logger = logging.getLogger("textcli")
 
 
 def log_calls(func: Callable) -> Callable:
     """Выводит имя функции, переданные аргументы и результат её работы."""
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
-        print(f"Вызов функции: {func.__name__}")
-        print(f"Аргументы: {args}, {kwargs}")
+        logger.debug(f"Вызов функции: {func.__name__}")
+        logger.debug(f"Аргументы: {args}, {kwargs}")
         result = func(*args, **kwargs)
-        print(f"Результат: {result}")
+        logger.debug(f"Результат: {result}")
         return result
     return wrapper
 

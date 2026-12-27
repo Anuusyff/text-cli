@@ -5,6 +5,7 @@
 Логика обработки здесь отсутствует — только сборка и вызовы.
 """
 
+from src.textcli.logger import setup_logging
 import argparse
 import sys
 import logging
@@ -78,20 +79,6 @@ def build_transforms(args: argparse.Namespace) -> list:
 LOG_PATH = Path("data") / "app.log"
 
 
-def setup_logger() -> logging.Logger:
-    """Настраивает журнал работы в data/app.log."""
-    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    logger = logging.getLogger("textcli")
-    if not logger.handlers:
-        handler = logging.FileHandler(LOG_PATH, encoding="utf-8")
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
-        )
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-    return logger
-
-
 def load_text(path: Path) -> str | None:
     """Читает текст из файла в кодировке utf-8.
 
@@ -161,7 +148,7 @@ def mode_stats(data: str, args: argparse.Namespace) -> str:
 def main() -> int:
     """Связывает разбор аргументов, обработку и запись. Возвращает код выхода."""
     args = parse_args()
-    logger = setup_logger()
+    logger = setup_logging(LOG_PATH, verbose=args.verbose)
     input_path = Path(args.input)
     output_path = Path(args.output)
     logger.info("Запуск: режим=%s, вход=%s, выход=%s", args.mode, input_path, output_path)
