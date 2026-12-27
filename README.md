@@ -235,15 +235,20 @@ PS> echo $LASTEXITCODE
 
 ## Отладка
 
-В ходе отладки buggy_closure1.py найдено и исправлено 7 ошибок:
+В ходе отладки buggy_closure1.py (вариант Closure_1) найдено и исправлено 7 ошибок:
 
-1. Неверное имя переменной (NameError).
-2. Отступ внутри условного блока (IndentationError).
-3. Сравнение вместо присваивания в условии цикла.
-4. Целочисленное деление там, где нужен остаток.
-5. Обращение к списку по некорректному индексу (IndexError).
-6. Мутация списка во время итерации по нему.
-7. Незакрытый файловый ресурс.
+1. create_replacer — replace() вызывался с параметром count=1 и заменял
+   только первое вхождение слова вместо всех.
+2. create_prefix_adder — префикс добавлялся к каждому слову через split(),
+   а не к каждой строке текста.
+3. create_word_filter — условие len(word) > min_length вместо >=,
+   из-за чего удалялись слова длиной ровно min_length.
+4. create_pipeline — обход reversed(funcs) менял порядок применения
+   преобразователей на обратный.
+5. TextAnalyzer.__init__ — мутабельный аргумент по умолчанию history=[],
+   из-за чего все экземпляры делили одну историю.
+6. TextAnalyzer.__str__ — возвращал адрес объекта вместо первых 50 символов текста.
+7. TextProcessor.process — не было return current, метод возвращал None.
 
 Отладка выполнена в PyCharm: точки останова, пошаговое выполнение, просмотр
 значений переменных в панели Debug. Детали по каждому багу — в REPORT_DEBUGGING.md.
@@ -253,6 +258,13 @@ PS> echo $LASTEXITCODE
 Профилирование выполнено с помощью cProfile и timeit по трём режимам:
 process, analyze, stats. Результаты — в prof_process.prof, prof_analyze.prof,
 prof_stats.prof и REPORT_PROFILING.md.
+
+Команды для профилирования:
+
+```
+python -m cProfile -s cumulative main.py -i data/input.txt --mode process
+python -m timeit -n 5 -r 3 "import subprocess, sys; subprocess.run([sys.executable, 'main.py', '-i', r'data\input.txt', '-m', 'stats'], capture_output=True)"
+```
 
 Главный вывод: 60–90 % времени занимает импорт модулей, а не обработка текста.
 Рекомендация по оптимизации — ленивый импорт модулей конвейера в ветке
