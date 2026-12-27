@@ -16,3 +16,5 @@ data/app.log
 data/out2.txt
 data/empty.txt
 data/broken.txt
+
+*.prof
